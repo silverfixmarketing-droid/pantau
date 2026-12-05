@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pantau">
+<title>Pantau Emas & BTC</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--line:#262a33;--ink:#e8eaee;--mute:#8a909c;--up:#16a37a;--down:#e5484d;--gold:#e0a82e;--blue:#4c8dff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.wrap{max-width:980px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 14px}
+h1{font-size:19px;margin:0}
+h2{font-size:17px;margin:0 0 10px}
+.small{font-size:13px;color:var(--mute)}
+.up{color:var(--up)}.down{color:var(--down)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px}
+.btn.on{background:#2a3040;border-color:#4a5368}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:16px system-ui;min-height:40px}
+input{flex:1 1 120px}
+textarea{width:100%;min-height:90px}
+label.f{display:flex;flex-direction:column;gap:4px;flex:1 1 140px;font-size:13px;color:var(--mute)}
+label.f input,label.f select{flex:none;width:100%}
+section{display:none}section.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;background:#12151b;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border:0;color:var(--mute);font:12px system-ui;padding:10px 2px;min-height:56px;cursor:pointer}
+nav button.on{color:var(--ink);font-weight:600}
+nav svg{display:block;margin:0 auto 3px;width:20px;height:20px}
+.mrow{display:grid;grid-template-columns:1fr auto 34px;gap:8px;align-items:center;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.mrow:first-child{border-top:0}
+.mrow .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.x{background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;min-height:34px}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0}
+.big .p{font-size:clamp(26px,7vw,38px);font-weight:700;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#chart{height:min(52vh,420px)}
+#rsi{height:120px;border-top:1px solid var(--line)}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;font-size:12px;border-top:0}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+ul.al{list-style:none;padding:0;margin:10px 0 0}
+ul.al li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+ul.al li.hit span{color:var(--mute);text-decoration:line-through}
+#banner{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--gold);color:#111;padding:12px 16px;border-radius:10px;font-weight:600;display:none;z-index:9;max-width:92vw}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.res{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Pantau Emas & BTC</h1><div class="small" id="rateTxt">Kadar USD/MYR: memuat...</div></div>
+    <div class="row"><button class="btn sm" data-cur="USD">USD</button><button class="btn sm" data-cur="MYR">MYR</button></div>
+  </div>
+
+  <!-- PASARAN -->
+  <section id="p-pasaran">
+    <div class="card">
+      <h2>Pasaran</h2>
+      <div id="mList"></div>
+    </div>
+    <div class="card">
+      <h2>Tambah aset</h2>
+      <div class="row">
+        <input id="addSym" placeholder="Contoh: DOGE atau ADAUSDT" autocapitalize="characters">
+        <button class="btn pri" id="addBtn">Tambah</button>
+      </div>
+      <p class="note" id="addMsg">Apa-apa pasangan USDT di Binance.</p>
+    </div>
+  </section>
+
+  <!-- CARTA -->
+  <section id="p-carta">
+    <div class="small" id="cName">-</div>
+    <div class="big"><span class="p" id="cPrice">-</span><span id="cChg"></span></div>
+    <div class="small" id="cExtra"></div>
+    <div class="tools" id="tfBox"></div>
+    <div class="tools">
+      <button class="btn sm" data-ct="candle">Lilin</button>
+      <button class="btn sm" data-ct="line">Garis</button>
+      <span style="width:8px"></span>
+      <button class="btn sm" data-ind="ma20">MA20</button>
+      <button class="btn sm" data-ind="ma50">MA50</button>
+      <button class="btn sm" data-ind="ema200">EMA200</button>
+      <button class="btn sm" data-ind="bb">Bollinger</button>
+      <button class="btn sm" data-ind="rsi">RSI</button>
+    </div>
+    <div class="chartbox"><div id="chart"></div><div id="rsi"></div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- PORTFOLIO -->
+  <section id="p-portfolio">
+    <div class="kpis">
+      <div class="kpi"><span class="small">Modal</span><b id="kModal">-</b></div>
+      <div class="kpi"><span class="small">Nilai semasa</span><b id="kNilai">-</b></div>
+      <div class="kpi"><span class="small">Untung / rugi</span><b id="kUR">-</b></div>
+    </div>
+    <div class="card">
+      <h2>Pegangan</h2>
+      <div class="scroll"><table><thead><tr><th>Aset</th><th>Kuantiti</th><th>Harga beli</th><th>Nilai</th><th>U/R</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Tambah pembelian</h2>
+      <div class="row">
+        <label class="f">Aset<select id="pSym"></select></label>
+        <label class="f">Kuantiti<input id="pQty" type="number" inputmode="decimal" placeholder="0.01"></label>
+        <label class="f"><span id="pBuyLbl">Harga beli seunit (USD)</span><input id="pBuy" type="number" inputmode="decimal"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="pNow">Guna harga semasa</button><button class="btn pri" id="pAdd">Simpan</button></div>
+      <p class="note">Emas dikira dalam oz (1 oz = 31.1035 g). Untuk 10 g emas, masukkan 0.3215. Untung/rugi dikira dalam USD. Paparan MYR guna kadar hari ini.</p>
+    </div>
+  </section>
+
+  <!-- AMARAN -->
+  <section id="p-amaran">
+    <div class="card">
+      <h2>Tambah amaran</h2>
+      <div class="row">
+        <label class="f">Aset<select id="aSym"></select></label>
+        <label class="f">Jenis<select id="aType">
+          <option value="atas">Harga naik melepasi</option>
+          <option value="bawah">Harga turun bawah</option>
+          <option value="naikpct">Naik % dalam 24j</option>
+          <option value="turunpct">Turun % dalam 24j</option>
+        </select></label>
+        <label class="f"><span id="aValLbl">Nilai</span><input id="aVal" type="number" inputmode="decimal"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="aAdd">Tambah amaran</button></div>
+      <p class="note">Amaran berbunyi bila apl dibuka. Isi Telegram di Tetapan untuk dapat mesej di telefon.</p>
+    </div>
+    <div class="card"><h2>Senarai amaran</h2><ul class="al" id="aList"></ul></div>
+  </section>
+
+  <!-- EMAS -->
+  <section id="p-emas">
+    <div class="card">
+      <h2>Harga emas semasa</h2>
+      <div class="small" id="gSpot">-</div>
+      <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Ketulenan</th><th>RM / gram</th><th>RM / 10 g</th></tr></thead><tbody id="gBody"></tbody></table></div>
+      <p class="note">Harga bahan mentah sahaja. Kedai emas tambah upah dan margin. Harga belian balik biasanya lebih rendah.</p>
+    </div>
+    <div class="card">
+      <h2>Kalkulator barang kemas</h2>
+      <div class="row">
+        <label class="f">Berat (g)<input id="kBerat" type="number" inputmode="decimal" value="10"></label>
+        <label class="f">Ketulenan<select id="kTulen"></select></label>
+        <label class="f">Upah (RM / g)<input id="kUpah" type="number" inputmode="decimal" value="0"></label>
+      </div>
+      <div style="margin-top:12px" class="small">Nilai emas: <span id="kEmas">-</span> · Upah: <span id="kUpahT">-</span></div>
+      <div class="res" id="kJumlah">-</div>
+    </div>
+    <div class="card">
+      <h2>Penukar RM</h2>
+      <div class="row"><label class="f">Jumlah (RM)<input id="cvRM" type="number" inputmode="decimal" value="1000"></label></div>
+      <div style="margin-top:10px">Emas 999: <b id="cvG">-</b></div>
+      <div>Bitcoin: <b id="cvB">-</b></div>
+    </div>
+  </section>
+
+  <!-- TETAPAN -->
+  <section id="p-tetapan">
+    <div class="card">
+      <h2>Telegram</h2>
+      <p class="note" style="margin-top:0">1. Cari @BotFather di Telegram, taip /newbot, salin token.<br>2. Hantar apa-apa mesej kepada bot anda.<br>3. Cari @userinfobot untuk dapat Chat ID anda.</p>
+      <div class="row" style="margin-top:8px">
+        <label class="f">Bot token<input id="tgToken" placeholder="123456:ABC..."></label>
+        <label class="f">Chat ID<input id="tgChat" placeholder="123456789"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="tgSave">Simpan</button><button class="btn" id="tgTest">Hantar ujian</button></div>
+      <p class="note" id="tgMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Backup data</h2>
+      <p class="note" style="margin-top:0">Data disimpan dalam browser ini sahaja. Salin untuk pindah ke peranti lain.</p>
+      <div class="row" style="margin:8px 0"><button class="btn" id="bkCopy">Salin data</button><button class="btn" id="bkImport">Import dari kotak</button></div>
+      <textarea id="bkBox" placeholder="Tampal data backup di sini"></textarea>
+      <p class="note" id="bkMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Reset</h2>
+      <button class="btn" id="resetBtn">Padam semua data</button>
+      <p class="note" id="resetMsg"></p>
+    </div>
+    <p class="small">Data harga: Binance (emas guna PAXG, token 1 troy oz emas fizikal; hampir sama dengan spot XAU/USD). Kadar MYR: open.er-api.com. Bukan nasihat kewangan.</p>
+  </section>
+
+  <p class="small" id="status">Menyambung...</p>
+</div>
+
+<nav id="nav">
+  <button data-p="pasaran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pasaran</button>
+  <button data-p="carta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 3 6-8 3 3"/></svg>Carta</button>
+  <button data-p="portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>Portfolio</button>
+  <button data-p="amaran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20h4"/></svg>Amaran</button>
+  <button data-p="emas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16l-3-6H7zM8 12l2-5h4l2 5"/></svg>Emas</button>
+  <button data-p="tetapan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Tetapan</button>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+// ---------- Asas ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NAMES = {BTCUSDT:'Bitcoin',PAXGUSDT:'Emas (oz)',ETHUSDT:'Ethereum',SOLUSDT:'Solana',BNBUSDT:'BNB',XRPUSDT:'XRP'};
+const CORE = ['BTCUSDT','PAXGUSDT'];
+const nm = s => NAMES[s] || s.replace(/USDT$/,'');
+const OZ = 31.1035;
+const PURITY = [['999 (24K)',0.999],['916 (22K)',0.916],['875 (21K)',0.875],['835 (20K)',0.835],['750 (18K)',0.75],['585 (14K)',0.585]];
+const TFS = [['1m','1m'],['5m','5m'],['15m','15m'],['1h','1j'],['4h','4j'],['1d','1H'],['1w','1M']];
+const REST = ['https://data-api.binance.vision','https://api.binance.com'];
+const WSS = ['wss://data-stream.binance.vision/stream?streams=','wss://stream.binance.com:9443/stream?streams='];
+const TZ = -new Date().getTimezoneOffset()*60;
+
+const DEF = {list:['BTCUSDT','PAXGUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT'],sel:'BTCUSDT',tf:'5m',cur:'USD',ctype:'candle',
+  ind:{ma20:true,ma50:false,ema200:false,bb:false,rsi:true},alerts:[],port:[],tg:{token:'',chat:''},page:'pasaran'};
+const fresh = () => JSON.parse(JSON.stringify(DEF));
+let S = fresh();
+try{ const s = JSON.parse(localStorage.getItem('pantau2')||'null'); if(s) S = Object.assign(fresh(), s, {ind:Object.assign(fresh().ind, s.ind||{})}); }catch(e){}
+const save = () => { try{ localStorage.setItem('pantau2', JSON.stringify(S)); }catch(e){} };
+
+let rate = null, raw = [], ws = null, wsIdx = 0, rc = null, pending = false;
+const tick = {};
+
+const conv = v => S.cur==='MYR' && rate ? v*rate : v;
+const decOf = x => { const a=Math.abs(x); return a>=1 ? 2 : a>=0.01 ? 4 : 6; };
+const money = (x,d) => { d = d ?? decOf(x); return x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); };
+const fmt = (v,d) => { const x=conv(v); return (S.cur==='MYR'&&rate?'RM ':'$') + money(x,d); };
+const rm = v => 'RM ' + money(v,2);
+const pctTxt = p => (p>=0?'+':'') + p.toFixed(2) + '%';
+const cls = v => v>=0 ? 'up' : 'down';
+
+async function api(path){
+  for(const h of REST){
+    try{ const r = await fetch(h+path); if(r.ok) return await r.json(); }catch(e){}
+  }
+  throw new Error('Tak dapat sambung ke Binance');
+}
+
+// ---------- Kadar MYR ----------
+async function loadRate(){
+  try{
+    const d = await (await fetch('https://open.er-api.com/v6/latest/USD')).json();
+    rate = d.rates.MYR;
+    $('rateTxt').textContent = 'Kadar USD/MYR: ' + rate.toFixed(4);
+  }catch(e){ $('rateTxt').textContent = 'Kadar MYR tak dapat dimuat'; }
+  renderAll(); drawChart();
+}
+
+// ---------- Ticker ----------
+async function loadTickers(){
+  try{
+    const d = await api('/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(S.list)));
+    for(const t of d) tick[t.symbol] = {c:+t.lastPrice,o:+t.openPrice,h:+t.highPrice,l:+t.lowPrice,q:+t.quoteVolume};
+    renderAll();
+  }catch(e){ $('status').textContent = e.message; }
+}
+
+// ---------- Indikator ----------
+function sma(c,n){ const o=[]; let s=0; for(let i=0;i<c.length;i++){ s+=c[i]; if(i>=n) s-=c[i-n]; o.push(i>=n-1? s/n : null);} return o; }
+function ema(c,n){ const o=[], k=2/(n+1); let e=null; for(let i=0;i<c.length;i++){ if(i<n-1){o.push(null);continue;} if(e===null){ let s=0; for(let j=i-n+1;j<=i;j++) s+=c[j]; e=s/n; } else e=c[i]*k+e*(1-k); o.push(e);} return o; }
+function boll(c,n=20,m=2){ const mid=sma(c,n), up=[], lo=[]; for(let i=0;i<c.length;i++){ if(mid[i]===null){up.push(null);lo.push(null);continue;} let v=0; for(let j=i-n+1;j<=i;j++) v+=(c[j]-mid[i])**2; const sd=Math.sqrt(v/n); up.push(mid[i]+m*sd); lo.push(mid[i]-m*sd);} return {mid,up,lo}; }
+function rsi(c,n=14){ const o=[]; let g=0,l=0; for(let i=0;i<c.length;i++){ if(i===0){o.push(null);continue;} const d=c[i]-c[i-1], G=Math.max(d,0), L=Math.max(-d,0); if(i<=n){ g+=G; l+=L; if(i<n){o.push(null);continue;} g/=n; l/=n; } else { g=(g*(n-1)+G)/n; l=(l*(n-1)+L)/n; } o.push(l===0?100:100-100/(1+g/l)); } return o; }
+
+// ---------- Carta ----------
+const base = {autoSize:true,layout:{background:{color:'#181b22'},textColor:'#8a909c'},
+  grid:{vertLines:{color:'#22262e'},horzLines:{color:'#22262e'}},
+  rightPriceScale:{borderColor:'#262a33',minimumWidth:70},timeScale:{borderColor:'#262a33',timeVisible:true,secondsVisible:false},crosshair:{mode:0},
+  localization:{priceFormatter:v=>v.toLocaleString('en-US',{maximumFractionDigits:Math.abs(v)<1?6:2})}};
+const chart = LightweightCharts.createChart($('chart'), base);
+const sC = chart.addCandlestickSeries({upColor:'#16a37a',downColor:'#e5484d',borderVisible:false,wickUpColor:'#16a37a',wickDownColor:'#e5484d'});
+const sL = chart.addLineSeries({color:'#4c8dff',lineWidth:2});
+const sV = chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
+sV.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+const lineOpt = (color,style=0) => ({color,lineWidth:1,lineStyle:style,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+const IND = {
+  ma20:  {s:[chart.addLineSeries(lineOpt('#e0a82e'))], c:'#e0a82e', l:'MA20'},
+  ma50:  {s:[chart.addLineSeries(lineOpt('#4c8dff'))], c:'#4c8dff', l:'MA50'},
+  ema200:{s:[chart.addLineSeries(lineOpt('#c06cff'))], c:'#c06cff', l:'EMA200'},
+  bb:    {s:[chart.addLineSeries(lineOpt('#7a8091',2)),chart.addLineSeries(lineOpt('#7a8091')),chart.addLineSeries(lineOpt('#7a8091',2))], c:'#7a8091', l:'Bollinger 20,2'}
+};
+const rchart = LightweightCharts.createChart($('rsi'), {...base, rightPriceScale:{borderColor:'#262a33',minimumWidth:70}, timeScale:{visible:false}});
+const sR = rchart.addLineSeries({color:'#c06cff',lineWidth:1,priceLineVisible:false});
+sR.createPriceLine({price:70,color:'#e5484d',lineWidth:1,lineStyle:2,axisLabelVisible:false});
+sR.createPriceLine({price:30,color:'#16a37a',lineWidth:1,lineStyle:2,axisLabelVisible:false});
+chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r) rchart.timeScale().setVisibleLogicalRange(r); });
+
+const T = k => Math.floor(k.t/1000) + TZ;
+const toBar = k => ({time:T(k),open:conv(k.o),high:conv(k.h),low:conv(k.l),close:conv(k.c)});
+const toLn = k => ({time:T(k),value:conv(k.c)});
+const toVol = k => ({time:T(k),value:k.v,color:k.c>=k.o?'rgba(22,163,122,.45)':'rgba(229,72,77,.45)'});
+const series = arr => arr.map((v,i) => v===null ? {time:T(raw[i])} : {time:T(raw[i]),value:conv(v)});
+
+function drawInd(){
+  const c = raw.map(k=>k.c);
+  const set = (key, data) => IND[key].s.forEach((s,i)=>{ s.applyOptions({visible:!!S.ind[key]}); if(S.ind[key]) s.setData(data[i]); });
+  set('ma20',[series(sma(c,20))]);
+  set('ma50',[series(sma(c,50))]);
+  set('ema200',[series(ema(c,200))]);
+  if(S.ind.bb){ const b=boll(c); set('bb',[series(b.up),series(b.mid),series(b.lo)]); } else set('bb',[]);
+  $('rsi').style.display = S.ind.rsi ? '' : 'none';
+  if(S.ind.rsi) sR.setData(rsi(c).map((v,i)=> v===null ? {time:T(raw[i])} : {time:T(raw[i]),value:v}));
+  $('legend').innerHTML = Object.keys(IND).filter(k=>S.ind[k]).map(k=>`<span><i style="background:${IND[k].c}"></i>${IND[k].l}</span>`).join('') + (S.ind.rsi?'<span><i style="background:#c06cff"></i>RSI 14 (70/30)</span>':'');
+}
+function drawChart(){
+  if(!raw.length) return;
+  const last = conv(raw[raw.length-1].c);
+  const p = last<1 ? 6 : last<10 ? 4 : 2;
+  const pf = {type:'price',precision:p,minMove:10**-p};
+  sC.applyOptions({visible:S.ctype==='candle',priceFormat:pf});
+  sL.applyOptions({visible:S.ctype==='line',priceFormat:pf});
+  sC.setData(raw.map(toBar)); sL.setData(raw.map(toLn)); sV.setData(raw.map(toVol));
+  Object.values(IND).forEach(o=>o.s.forEach(s=>s.applyOptions({priceFormat:pf})));
+  drawInd();
+}
+async function loadKlines(){
+  $('status').textContent = 'Memuat carta...';
+  try{
+    const d = await api(`/api/v3/klines?symbol=${S.sel}&interval=${S.tf}&limit=500`);
+    raw = d.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
+    drawChart(); chart.timeScale().fitContent();
+    $('status').textContent = 'Live';
+  }catch(e){
+    $('status').textContent = e.message;
+    $('banner').textContent = 'Data tak dapat dimuat. Jangan buka dalam app Claude atau Files. Buka link hosting dalam Safari atau Chrome.';
+    $('banner').style.display = 'block';
+  }
+}
+
+// ---------- WebSocket ----------
+function connect(){
+  if(ws){ ws.onclose=null; ws.close(); }
+  clearTimeout(rc);
+  const streams = S.list.map(s=>s.toLowerCase()+'@miniTicker').concat(`${S.sel.toLowerCase()}@kline_${S.tf}`).join('/');
+  ws = new WebSocket(WSS[wsIdx] + streams);
+  ws.onopen = () => { $('status').textContent = 'Live'; };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data).data;
+    if(m.e==='24hrMiniTicker'){
+      tick[m.s] = {c:+m.c,o:+m.o,h:+m.h,l:+m.l,q:+m.q};
+      checkAlerts(m.s);
+      schedule();
+    }else if(m.e==='kline' && m.s===S.sel){
+      const k = {t:m.k.t,o:+m.k.o,h:+m.k.h,l:+m.k.l,c:+m.k.c,v:+m.k.v};
+      const last = raw[raw.length-1];
+      if(!last) return;
+      if(last.t===k.t) raw[raw.length-1]=k;
+      else if(k.t>last.t){ raw.push(k); if(raw.length>1000) raw.shift(); }
+      else return;
+      sC.update(toBar(k)); sL.update(toLn(k)); sV.update(toVol(k));
+      drawInd();
+    }
+  };
+  ws.onclose = () => {
+    $('status').textContent = 'Sambungan terputus, cuba semula...';
+    wsIdx = (wsIdx+1) % WSS.length;
+    rc = setTimeout(connect, 3000);
+  };
+}
+function schedule(){ if(pending) return; pending=true; requestAnimationFrame(()=>{ pending=false; renderAll(); }); }
+
+// ---------- Paparan ----------
+function renderMarket(){
+  $('mList').innerHTML = S.list.map(s=>{
+    const t = tick[s], p = t ? (t.c-t.o)/t.o*100 : 0;
+    return `<div class="mrow" data-s="${esc(s)}"><div><b>${esc(nm(s))}</b><div class="small">${esc(s)}${t?' · Vol 24j '+fmt(t.q,0):''}</div></div>
+      <div class="r"><b>${t?fmt(t.c):'-'}</b><div class="small ${cls(p)}">${t?pctTxt(p):''}</div></div>
+      ${CORE.includes(s)?'<span></span>':`<button class="x" data-del="${esc(s)}" aria-label="Buang">&times;</button>`}</div>`;
+  }).join('');
+}
+function renderHead(){
+  const t = tick[S.sel];
+  $('cName').textContent = nm(S.sel) + ' / ' + (S.cur==='MYR'&&rate?'MYR':'USD');
+  if(!t) return;
+  const d = t.c-t.o, p = d/t.o*100;
+  $('cPrice').textContent = fmt(t.c);
+  $('cChg').textContent = `${d>=0?'+':'-'}${fmt(Math.abs(d))} (${pctTxt(p)})`;
+  $('cChg').className = cls(d);
+  let ex = `Tinggi 24j ${fmt(t.h)} · Rendah 24j ${fmt(t.l)}`;
+  if(S.sel==='PAXGUSDT') ex += ` · Per gram ${fmt(t.c/OZ)}`;
+  $('cExtra').textContent = ex;
+  document.title = `${fmt(t.c)} ${nm(S.sel)}`;
+}
+function renderPort(){
+  let modal=0, nilai=0;
+  $('pBody').innerHTML = S.port.length ? S.port.map((h,i)=>{
+    const t = tick[h.sym], now = t ? t.c*h.qty : null, cost = h.buy*h.qty;
+    modal += cost; if(now!==null) nilai += now; else nilai += cost;
+    const ur = now===null ? 0 : now-cost, pp = cost ? ur/cost*100 : 0;
+    return `<tr><td>${esc(nm(h.sym))}</td><td>${esc(+h.qty)}</td><td>${fmt(h.buy)}</td><td>${now===null?'-':fmt(now,2)}</td>
+      <td class="${cls(ur)}">${now===null?'-':fmt(ur,2)+' ('+pctTxt(pp)+')'}</td><td><button class="btn sm" data-pdel="${i}">Padam</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="small">Belum ada pegangan. Tambah di bawah.</td></tr>';
+  const ur = nilai-modal;
+  $('kModal').textContent = fmt(modal,2);
+  $('kNilai').textContent = fmt(nilai,2);
+  $('kUR').textContent = `${fmt(ur,2)} (${pctTxt(modal?ur/modal*100:0)})`;
+  $('kUR').className = cls(ur);
+}
+const ALBL = {atas:'naik melepasi',bawah:'turun bawah',naikpct:'naik 24j sekurang-kurangnya',turunpct:'turun 24j sekurang-kurangnya'};
+const aText = a => `${nm(a.sym)} ${ALBL[a.type]} ${a.type.endsWith('pct') ? a.val+'%' : fmt(a.val)}`;
+function renderAlerts(){
+  $('aList').innerHTML = S.alerts.length ? S.alerts.map((a,i)=>`<li class="${a.hit?'hit':''}"><span>${esc(aText(a))}</span>
+    <span class="row">${a.hit?`<button class="btn sm" data-arm="${i}">Aktif semula</button>`:''}<button class="btn sm" data-adel="${i}">Padam</button></span></li>`).join('')
+    : '<li class="small">Belum ada amaran.</li>';
+}
+function renderGold(){
+  const t = tick.PAXGUSDT;
+  if(!t || !rate){ $('gSpot').textContent = rate ? 'Memuat harga...' : 'Perlu kadar MYR untuk kiraan RM.'; return; }
+  const g = t.c/OZ*rate;
+  $('gSpot').textContent = `Spot: $${money(t.c,2)}/oz · ${rm(t.c*rate)}/oz · ${rm(g)}/g (24K tulen)`;
+  $('gBody').innerHTML = PURITY.map(([n,f])=>`<tr><td>${n}</td><td>${rm(g*f)}</td><td>${rm(g*f*10)}</td></tr>`).join('');
+  const b = +$('kBerat').value||0, f = +$('kTulen').value||0, u = +$('kUpah').value||0;
+  $('kEmas').textContent = rm(g*f*b); $('kUpahT').textContent = rm(u*b);
+  $('kJumlah').textContent = rm(g*f*b + u*b);
+  const r = +$('cvRM').value||0;
+  $('cvG').textContent = (r/(g*0.999)).toFixed(3) + ' g';
+  const bt = tick.BTCUSDT;
+  $('cvB').textContent = bt ? (r/(bt.c*rate)).toFixed(8) + ' BTC' : '-';
+}
+function renderSelects(){
+  const opts = S.list.map(s=>`<option value="${esc(s)}">${esc(nm(s))}</option>`).join('');
+  for(const id of ['pSym','aSym']){ const v=$(id).value; $(id).innerHTML=opts; if(S.list.includes(v)) $(id).value=v; }
+  const cu = S.cur==='MYR'&&rate ? 'MYR' : 'USD';
+  $('pBuyLbl').textContent = `Harga beli seunit (${cu})`;
+  $('aValLbl').textContent = $('aType').value.endsWith('pct') ? 'Nilai (%)' : `Harga (${cu})`;
+}
+function renderAll(){
+  renderMarket(); renderHead(); renderPort(); renderGold();
+  document.querySelectorAll('[data-cur]').forEach(b=>b.classList.toggle('on',b.dataset.cur===S.cur));
+}
+function renderToggles(){
+  document.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===S.tf));
+  document.querySelectorAll('[data-ct]').forEach(b=>b.classList.toggle('on',b.dataset.ct===S.ctype));
+  document.querySelectorAll('[data-ind]').forEach(b=>b.classList.toggle('on',!!S.ind[b.dataset.ind]));
+}
+function go(p){
+  S.page = p; save();
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  window.scrollTo(0,0);
+}
+
+// ---------- Amaran ----------
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.25,0.5].forEach(d=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=880; o.connect(g); g.connect(ctx.destination); g.gain.value=0.15; o.start(ctx.currentTime+d); o.stop(ctx.currentTime+d+0.15); });
+  }catch(e){}
+}
+async function sendTg(text){
+  if(!S.tg.token || !S.tg.chat) return false;
+  try{
+    const r = await fetch(`https://api.telegram.org/bot${encodeURIComponent(S.tg.token).replace('%3A',':')}/sendMessage`, {method:'POST', body:new URLSearchParams({chat_id:S.tg.chat, text})});
+    return r.ok;
+  }catch(e){ return false; }
+}
+function notify(msg){
+  const b = $('banner'); b.textContent = msg; b.style.display = 'block';
+  setTimeout(()=>b.style.display='none', 8000);
+  beep(); sendTg('Amaran harga: ' + msg);
+  try{ if('Notification' in window && Notification.permission==='granted') new Notification('Amaran harga',{body:msg}); }catch(e){}
+}
+function checkAlerts(sym){
+  const t = tick[sym]; if(!t) return;
+  const p = (t.c-t.o)/t.o*100; let hit = false;
+  for(const a of S.alerts){
+    if(a.hit || a.sym!==sym) continue;
+    const ok = a.type==='atas' ? t.c>=a.val : a.type==='bawah' ? t.c<=a.val : a.type==='naikpct' ? p>=a.val : p<=-Math.abs(a.val);
+    if(ok){ a.hit = true; hit = true; notify(`${aText(a)}. Sekarang ${fmt(t.c)} (${pctTxt(p)})`); }
+  }
+  if(hit){ save(); renderAlerts(); }
+}
+
+// ---------- Event ----------
+$('nav').onclick = e => { const b=e.target.closest('[data-p]'); if(b) go(b.dataset.p); };
+document.querySelectorAll('[data-cur]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.cur==='MYR' && !rate) return;
+  S.cur = b.dataset.cur; save(); renderAll(); renderAlerts(); renderSelects(); drawChart();
+});
+$('mList').onclick = e => {
+  const d = e.target.closest('[data-del]');
+  if(d){
+    e.stopPropagation();
+    S.list = S.list.filter(s=>s!==d.dataset.del);
+    if(S.sel===d.dataset.del){ S.sel='BTCUSDT'; loadKlines(); }
+    save(); renderSelects(); renderAll(); connect(); return;
+  }
+  const r = e.target.closest('[data-s]');
+  if(r){ S.sel = r.dataset.s; save(); renderHead(); loadKlines(); connect(); go('carta'); }
+};
+$('addBtn').onclick = async () => {
+  let s = $('addSym').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!s) return;
+  if(!s.endsWith('USDT')) s += 'USDT';
+  if(S.list.includes(s)){ $('addMsg').textContent = 'Sudah ada dalam senarai.'; return; }
+  $('addMsg').textContent = 'Menyemak...';
+  try{
+    const t = await api('/api/v3/ticker/24hr?symbol=' + s);
+    tick[s] = {c:+t.lastPrice,o:+t.openPrice,h:+t.highPrice,l:+t.lowPrice,q:+t.quoteVolume};
+    S.list.push(s); save(); $('addSym').value=''; $('addMsg').textContent = nm(s) + ' ditambah.';
+    renderSelects(); renderAll(); connect();
+  }catch(e){ $('addMsg').textContent = 'Simbol tak dijumpai di Binance.'; }
+};
+$('tfBox').innerHTML = TFS.map(([v,l])=>`<button class="btn sm" data-tf="${v}">${l}</button>`).join('');
+$('tfBox').onclick = e => { const b=e.target.closest('[data-tf]'); if(!b) return; S.tf=b.dataset.tf; save(); renderToggles(); loadKlines(); connect(); };
+document.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{ S.ctype=b.dataset.ct; save(); renderToggles(); drawChart(); });
+document.querySelectorAll('[data-ind]').forEach(b=>b.onclick=()=>{ S.ind[b.dataset.ind]=!S.ind[b.dataset.ind]; save(); renderToggles(); drawInd(); });
+
+const toUsd = v => S.cur==='MYR' && rate ? v/rate : v;
+$('pNow').onclick = () => { const t=tick[$('pSym').value]; if(t) $('pBuy').value = conv(t.c).toFixed(decOf(conv(t.c))); };
+$('pAdd').onclick = () => {
+  const q = parseFloat($('pQty').value), b = parseFloat($('pBuy').value);
+  if(!(q>0) || !(b>0)) return;
+  S.port.push({sym:$('pSym').value, qty:q, buy:toUsd(b)});
+  $('pQty').value=''; $('pBuy').value=''; save(); renderPort();
+};
+$('pBody').onclick = e => { const b=e.target.closest('[data-pdel]'); if(b){ S.port.splice(+b.dataset.pdel,1); save(); renderPort(); } };
+
+$('aType').onchange = renderSelects;
+$('aAdd').onclick = () => {
+  const v = parseFloat($('aVal').value); if(!(v>0)) return;
+  const type = $('aType').value;
+  S.alerts.push({sym:$('aSym').value, type, val: type.endsWith('pct') ? v : toUsd(v), hit:false});
+  $('aVal').value=''; save(); renderAlerts();
+  try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){}
+};
+$('aList').onclick = e => {
+  const d=e.target.closest('[data-adel]'), r=e.target.closest('[data-arm]');
+  if(d) S.alerts.splice(+d.dataset.adel,1);
+  else if(r) S.alerts[+r.dataset.arm].hit=false;
+  else return;
+  save(); renderAlerts();
+};
+
+$('kTulen').innerHTML = PURITY.map(([n,f])=>`<option value="${f}">${n}</option>`).join('');
+$('kTulen').value = '0.916';
+['kBerat','kTulen','kUpah','cvRM'].forEach(id=>$(id).oninput=renderGold);
+
+$('tgToken').value = S.tg.token; $('tgChat').value = S.tg.chat;
+$('tgSave').onclick = () => { S.tg = {token:$('tgToken').value.trim(), chat:$('tgChat').value.trim()}; save(); $('tgMsg').textContent = 'Disimpan.'; };
+$('tgTest').onclick = async () => {
+  S.tg = {token:$('tgToken').value.trim(), chat:$('tgChat').value.trim()}; save();
+  $('tgMsg').textContent = 'Menghantar...';
+  $('tgMsg').textContent = await sendTg('Ujian dari Pantau Emas & BTC. Sambungan berjaya.') ? 'Berjaya. Semak Telegram anda.' : 'Gagal. Semak token, Chat ID, dan pastikan anda dah mesej bot dulu.';
+};
+$('bkCopy').onclick = async () => {
+  const data = JSON.stringify({list:S.list,alerts:S.alerts,port:S.port,ind:S.ind});
+  $('bkBox').value = data;
+  try{ await navigator.clipboard.writeText(data); $('bkMsg').textContent = 'Disalin. Tampal di peranti lain.'; }
+  catch(e){ $('bkMsg').textContent = 'Data dipaparkan dalam kotak. Salin secara manual.'; }
+};
+$('bkImport').onclick = () => {
+  try{
+    const d = JSON.parse($('bkBox').value);
+    if(Array.isArray(d.list)) S.list = d.list.filter(s=>/^[A-Z0-9]{2,20}$/.test(s));
+    for(const s of CORE) if(!S.list.includes(s)) S.list.unshift(s);
+    if(Array.isArray(d.alerts)) S.alerts = d.alerts;
+    if(Array.isArray(d.port)) S.port = d.port;
+    if(d.ind) S.ind = Object.assign(S.ind, d.ind);
+    save(); $('bkMsg').textContent = 'Data diimport.';
+    renderSelects(); renderAll(); renderAlerts(); renderToggles(); loadTickers(); connect();
+  }catch(e){ $('bkMsg').textContent = 'Data tidak sah.'; }
+};
+let resetArm = false;
+$('resetBtn').onclick = () => {
+  if(!resetArm){ resetArm=true; $('resetBtn').textContent='Tekan sekali lagi untuk sahkan'; setTimeout(()=>{resetArm=false;$('resetBtn').textContent='Padam semua data';},4000); return; }
+  try{ localStorage.removeItem('pantau2'); }catch(e){}
+  location.reload();
+};
+
+// ---------- Mula ----------
+renderSelects(); renderToggles(); renderAlerts(); renderAll(); go(S.page);
+loadRate(); loadTickers(); loadKlines(); connect();
+setInterval(loadRate, 30*60*1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && (!ws || ws.readyState>1)) connect(); });
+}
+</script>
+</body>
+</html>
